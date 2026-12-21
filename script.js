@@ -237,8 +237,8 @@
       }
       try { localStorage.setItem(KEY, photo ? "photo" : "3d"); } catch (_) {}
     };
-    let saved = "photo";
-    try { saved = localStorage.getItem(KEY) || "photo"; } catch (_) {}
+    let saved = "3d";
+    try { saved = localStorage.getItem(KEY) || "3d"; } catch (_) {}
     applyMode(saved);
     heroView3d.addEventListener("click", () => applyMode("3d"));
     heroViewPhoto.addEventListener("click", () => applyMode("photo"));
@@ -250,12 +250,12 @@
   // reliable anchor even when one of them is hidden by the media switch.
   const catStage = document.querySelector(".hero-stage") || document.getElementById("cat3d");
   if (meowBubble) {
-    const meows = ["喵～", "喵呜！", "呼噜噜…", "喵 =^ｪ^=)", "Meow~", "Purr..."];
+    const meows = ["喵～祝你发财！✨", "招财进宝 🐾", "喵呜～好运来！", "呼噜噜…", "喵 =^ｪ^=)", "Lucky Meow~ ✨"];
     let meowTimer;
-    window.addEventListener("catmeow", () => {
+    window.addEventListener("catmeow", (e) => {
       const stage = catStage || document.body;
       const rect = stage.getBoundingClientRect();
-      meowBubble.textContent = meows[Math.floor(Math.random() * meows.length)];
+      meowBubble.textContent = (e && e.detail && e.detail.text) || meows[Math.floor(Math.random() * meows.length)];
 
       // Desktop: park the bubble just left of the cat, with a tail pointing at it.
       // Narrow screens: float it above the stage instead.

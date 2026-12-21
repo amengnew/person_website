@@ -11,3 +11,11 @@ node_modules/
 
 # img2threejs 流水线工作目录
 .img2threejs/
+
+# 3D 建模实验与本地素材（体积较大，不参与 GitHub Pages 部署）
+_probe.html
+cat-sculpture.glb
+cat-sculpture.html
+neko-3d.html
+neko3d/
+neko/
