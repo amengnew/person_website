@@ -41,7 +41,6 @@
   <meta name="twitter:image" content="https://amengnew.github.io/person_website/assets/og-image.png" />
   <link rel="stylesheet" href="styles.css" />
   <style>
-    /* 博客列表页局部样式：一句话简介，沿用站点颜色变量 */
     .blog-page-intro { color: var(--text-muted); font-weight: 500; margin-top: 6px; }
   </style>
   <script type="application/ld+json">
@@ -94,24 +93,59 @@
   <a href="#main-content" class="skip-link" aria-label="跳到主要内容">跳到主要内容</a>
   <header class="nav">
     <a href="index.html" class="nav-brand">← 返回首页</a>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">🌙</button>
   </header>
   <main class="blog-page container" id="main-content">
     <h1>博客</h1>
     <p class="blog-page-intro">记录 AI 工程、工具链与折腾日常。</p>
     <div class="blog-list">
-      <a class="blog-item" href="blog/agent-orchestration.html">
-        <time class="blog-item-date" datetime="2026-10-08">2026.10</time>
-        <span class="blog-item-title">Agent 编排引擎的设计思考</span>
+      <a class="blog-item blog-item--rich" href="blog/agent-orchestration.html">
+        <div class="blog-item-meta">
+          <time class="blog-item-date" datetime="2026-10-08">2026.10</time>
+          <span class="blog-item-reading">约 4 分钟</span>
+        </div>
+        <div class="blog-item-body">
+          <span class="blog-item-title">Agent 编排引擎的设计思考</span>
+          <span class="blog-item-summary">LangGraph 状态图、4 类节点、ReAct + Plan-and-Execute 混合推理与分层记忆压缩实践。</span>
+        </div>
       </a>
-      <a class="blog-item" href="blog/rag-optimization.html">
-        <time class="blog-item-date" datetime="2026-09-12">2026.09</time>
-        <span class="blog-item-title">RAG 知识库的端到端优化</span>
+      <a class="blog-item blog-item--rich" href="blog/rag-optimization.html">
+        <div class="blog-item-meta">
+          <time class="blog-item-date" datetime="2026-09-12">2026.09</time>
+          <span class="blog-item-reading">约 4 分钟</span>
+        </div>
+        <div class="blog-item-body">
+          <span class="blog-item-title">RAG 知识库的端到端优化</span>
+          <span class="blog-item-summary">父子分块、bge-m3 稠密/稀疏混合检索 + RRF/Rerank 精排与 RAGAS 量化评估。</span>
+        </div>
       </a>
-      <a class="blog-item" href="blog/llm-tracing.html">
-        <time class="blog-item-date" datetime="2026-08-16">2026.08</time>
-        <span class="blog-item-title">LLM 全链路 Trace 实践</span>
+      <a class="blog-item blog-item--rich" href="blog/llm-tracing.html">
+        <div class="blog-item-meta">
+          <time class="blog-item-date" datetime="2026-08-16">2026.08</time>
+          <span class="blog-item-reading">约 4 分钟</span>
+        </div>
+        <div class="blog-item-body">
+          <span class="blog-item-title">LLM 全链路 Trace 实践</span>
+          <span class="blog-item-summary">基于 OpenTelemetry 的自定义 Span 设计、双通道内容安全与 SLO 分级告警落地。</span>
+        </div>
       </a>
     </div>
   </main>
+  <script>
+    (() => {
+      const btn = document.getElementById("themeToggle");
+      const KEY = "site-theme";
+      const sync = (t) => {
+        document.documentElement.setAttribute("data-theme", t);
+        if (btn) btn.textContent = t === "dark" ? "☀️" : "🌙";
+      };
+      sync(document.documentElement.getAttribute("data-theme") || "light");
+      if (btn) btn.addEventListener("click", () => {
+        const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (_) {}
+        sync(next);
+      });
+    })();
+  </script>
 </body>
 </html>

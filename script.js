@@ -49,6 +49,16 @@
     const footerEl = document.querySelector(".footer-text");
     if (footerEl) footerEl.textContent = footerEl.textContent.replace("YEAR", new Date().getFullYear());
     if (navLinks) navLinks.setAttribute("aria-label", lang === "en" ? "Main navigation" : "主导航");
+    if (langToggle) langToggle.setAttribute("aria-label", lang === "en" ? "切换到中文" : "Switch language");
+    const themeBtn = document.getElementById("themeToggle");
+    if (themeBtn) themeBtn.setAttribute("aria-label", lang === "en" ? "Toggle theme" : "切换主题");
+    const copyBtn = document.getElementById("copyEmailBtn");
+    if (copyBtn && copyBtn.classList.contains("is-copied")) {
+      copyBtn.textContent = dict["contact.copied"] || (lang === "en" ? "Copied ✓" : "已复制 ✓");
+    }
+    if (activeProjectKey && projectModal && !projectModal.hidden) {
+      openProjectModal(activeProjectKey, modalTrigger);
+    }
   }
 
   function toggleLang() {
@@ -100,40 +110,94 @@
     });
   }
 
-  /* ==================== Project Modal ==================== */
+  /* ==================== Project Modal (Bilingual) ==================== */
   const projectData = {
     trade: {
-      name: "TradingAgents 多智能体交易决策框架",
-      period: "2026.06 – 至今",
-      tags: ["Python", "LangGraph", "LangChain", "Pydantic", "yfinance", "SQLite"],
-      bullets: [
-        "基于 LangGraph 状态图构建「分析师→多空辩论→风控辩论→组合经理」决策流水线，条件边 + 计数器驱动辩论轮转，共享状态实现 Agent 间接通信，消息清理隔离上下文防叙事污染。",
-        "append-only 两阶段决策日志：决策时 pending 入库，下次同标的运行拉取实际收益由 Reflector 反思回填，仅注入组合经理，在有限上下文窗口下沉淀经验。",
-        "多供应商数据路由（yfinance/FRED/Polymarket/AlphaVantage）分级回退 + NO_DATA 哨兵杜绝模型编造；结构化输出在 JSON 损坏时降级自由文本，保证决策链路不阻塞。",
-        "ProviderSpec 注册表适配十余家 OpenAI 兼容供应商，per-ticker SQLite 检查点恢复，角色与数据源解耦为可插拔模块。"
-      ]
+      githubUrl: "https://github.com/amengnew",
+      zh: {
+        name: "TradingAgents 多智能体交易决策框架",
+        period: "2026.06 – 至今",
+        tags: ["Python", "LangGraph", "LangChain", "Pydantic", "yfinance", "SQLite"],
+        metrics: ["LangGraph 状态图", "4 数据源分级回退", "SQLite 断点恢复"],
+        arch: ["分析师", "多空辩论", "风控辩论", "组合经理", "Reflector 反思"],
+        bullets: [
+          "基于 LangGraph 状态图构建「分析师→多空辩论→风控辩论→组合经理」决策流水线，条件边 + 计数器驱动辩论轮转，共享状态实现 Agent 间接通信，消息清理隔离上下文防叙事污染。",
+          "append-only 两阶段决策日志：决策时 pending 入库，下次同标的运行拉取实际收益由 Reflector 反思回填，仅注入组合经理，在有限上下文窗口下沉淀经验。",
+          "多供应商数据路由（yfinance/FRED/Polymarket/AlphaVantage）分级回退 + NO_DATA 哨兵杜绝模型编造；结构化输出在 JSON 损坏时降级自由文本，保证决策链路不阻塞。",
+          "ProviderSpec 注册表适配十余家 OpenAI 兼容供应商，per-ticker SQLite 检查点恢复，角色与数据源解耦为可插拔模块。"
+        ]
+      },
+      en: {
+        name: "TradingAgents Multi-Agent Trading Decision Framework",
+        period: "Jun 2026 – Present",
+        tags: ["Python", "LangGraph", "LangChain", "Pydantic", "yfinance", "SQLite"],
+        metrics: ["LangGraph StateGraph", "4-Provider Fallback", "SQLite Checkpoints"],
+        arch: ["Analysts", "Bull/Bear Debate", "Risk Debate", "Portfolio Manager", "Reflector Loop"],
+        bullets: [
+          "Built an Analyst → Bull/Bear Debate → Risk Debate → Portfolio Manager decision pipeline on LangGraph StateGraph, with conditional edges & counters driving rounds, shared state for indirect agent communication, and message pruning to prevent narrative pollution.",
+          "Append-only two-phase decision log: stores pending decisions at runtime, then fetches realized returns on the next run for the same ticker so the Reflector feeds lessons solely into the Portfolio Manager within a bounded context window.",
+          "Multi-provider data routing (yfinance/FRED/Polymarket/AlphaVantage) with tiered fallback + NO_DATA sentinels to eliminate hallucinated numbers; structured output gracefully degrades to free text if JSON breaks so pipelines never stall.",
+          "ProviderSpec registry supports 10+ OpenAI-compatible vendors with per-ticker SQLite checkpoint recovery and pluggable roles & data sources."
+        ]
+      }
     },
     rag: {
-      name: "企业级多模态 RAG 知识库问答系统",
-      period: "2026.01 – 2026.05",
-      tags: ["Java", "Spring AI", "PgVector", "Elasticsearch", "Neo4j", "Rerank"],
-      bullets: [
-        "策略+工厂模式 DocumentReaderFactory 路由多格式解析器；自研 PdfMultimodalProcessor 继承 PDFTextStripper 拦截 Do 算子还原图文阅读顺序，qwen3-vl 将图片转语义描述回写 image 标签。",
-        "Markdown 标题层级切分器维护标题栈处理跨层级回退，父子分块经 parentChunkId 关联上下文；双路索引：ES ik 分词 BM25 + PgVector HNSW 稠密向量。",
-        "四类查询改写（分解/富化/多样化/Step-Back）可组合编排，LLM 问题路由按数据源分流；ES+向量双路召回用 RRF 融合 + gte-rerank-v2 精排提升 Top-K 准确率。",
-        "基于 RetrievalAugmentationAdvisor 组装可插拔管线，接入 Neo4j GraphRAG 实体关系检索，支持多数据源协同问答。"
-      ]
+      githubUrl: "https://github.com/amengnew",
+      zh: {
+        name: "企业级多模态 RAG 知识库问答系统",
+        period: "2026.01 – 2026.05",
+        tags: ["Java", "Spring AI", "PgVector", "Elasticsearch", "Neo4j", "Rerank"],
+        metrics: ["6 类格式 + 图文还原", "ES + PgVector + Neo4j", "RRF + gte-rerank-v2"],
+        arch: ["多格式解析", "标题栈/父子分块", "双路检索", "RRF + Rerank", "GraphRAG"],
+        bullets: [
+          "策略+工厂模式 DocumentReaderFactory 路由多格式解析器；自研 PdfMultimodalProcessor 继承 PDFTextStripper 拦截 Do 算子还原图文阅读顺序，qwen3-vl 将图片转语义描述回写 image 标签。",
+          "Markdown 标题层级切分器维护标题栈处理跨层级回退，父子分块经 parentChunkId 关联上下文；双路索引：ES ik 分词 BM25 + PgVector HNSW 稠密向量。",
+          "四类查询改写（分解/富化/多样化/Step-Back）可组合编排，LLM 问题路由按数据源分流；ES+向量双路召回用 RRF 融合 + gte-rerank-v2 精排提升 Top-K 准确率。",
+          "基于 RetrievalAugmentationAdvisor 组装可插拔管线，接入 Neo4j GraphRAG 实体关系检索，支持多数据源协同问答。"
+        ]
+      },
+      en: {
+        name: "Enterprise Multimodal RAG Knowledge Base Q&A System",
+        period: "Jan 2026 – May 2026",
+        tags: ["Java", "Spring AI", "PgVector", "Elasticsearch", "Neo4j", "Rerank"],
+        metrics: ["6 Formats + Multimodal", "ES + PgVector + Neo4j", "RRF + gte-rerank-v2"],
+        arch: ["Multi-Format Parse", "Parent-Child Chunk", "Hybrid Retrieval", "RRF + Rerank", "GraphRAG"],
+        bullets: [
+          "Strategy + Factory DocumentReaderFactory routes multi-format parsers; custom PdfMultimodalProcessor extends PDFTextStripper to intercept Do operators and restore text-image reading order, calling qwen3-vl to write semantic captions back into image tags.",
+          "Markdown heading-hierarchy splitter maintains a heading stack for cross-level fallback and links parent-child chunks via parentChunkId; dual indices combine ES ik BM25 and PgVector HNSW dense vectors.",
+          "Four composable query-rewriting strategies (decompose/enrich/diversify/Step-Back) with LLM-based datasource routing; ES + vector dual-path recall merged via RRF and re-scored by gte-rerank-v2.",
+          "Assembled a pluggable pipeline on RetrievalAugmentationAdvisor integrated with Neo4j GraphRAG entity-relation retrieval for multi-source Q&A."
+        ]
+      }
     },
     doubao: {
-      name: "企业级通用智能体平台（仿豆包）",
-      period: "2026.02 – 2026.05",
-      tags: ["Java", "Spring AI", "Reactor SSE", "MCP", "Redis", "MySQL"],
-      bullets: [
-        "BaseAgent 基类统一记忆/计时/推荐问题，派生 ReAct、Plan-Execute、State-Machine 多种智能体；ContextCompactor 两层压缩（占位符 + LLM 摘要）控制长对话上下文膨胀。",
-        "深度研究引擎：Plan-Execute-Critique 多轮循环，order 分层依赖+并行执行，Semaphore 控并发、CountDownLatch 同步批次，批判驱动多轮迭代。",
-        "状态机+策略模式 PPT 生成引擎（INIT→…→SUCCESS），MySQL 持久化实例状态支持任意阶段断点续传，AI 配图 + Python-pptx/PptxGenJS 双引擎渲染。",
-        "统一 SSE 协议（thinking/text/reference/recommend），ThinkTagParser 拆分推理与回答；Redis+Redisson 分布式锁任务去重 + Pub/Sub 跨实例停止 + TTL 续期。"
-      ]
+      githubUrl: "https://github.com/amengnew",
+      zh: {
+        name: "企业级通用智能体平台（仿豆包）",
+        period: "2026.02 – 2026.05",
+        tags: ["Java", "Spring AI", "Reactor SSE", "MCP", "Redis", "MySQL"],
+        metrics: ["ReAct / Plan-Execute / FSM", "SSE 统一流式协议", "Redis 分布式任务控制"],
+        arch: ["BaseAgent", "并发研究循环", "FSM 状态机", "统一 SSE", "Redis 锁/中断"],
+        bullets: [
+          "BaseAgent 基类统一记忆/计时/推荐问题，派生 ReAct、Plan-Execute、State-Machine 多种智能体；ContextCompactor 两层压缩（占位符 + LLM 摘要）控制长对话上下文膨胀。",
+          "深度研究引擎：Plan-Execute-Critique 多轮循环，order 分层依赖+并行执行，Semaphore 控并发、CountDownLatch 同步批次，批判驱动多轮迭代。",
+          "状态机+策略模式 PPT 生成引擎（INIT→…→SUCCESS），MySQL 持久化实例状态支持任意阶段断点续传，AI 配图 + Python-pptx/PptxGenJS 双引擎渲染。",
+          "统一 SSE 协议（thinking/text/reference/recommend），ThinkTagParser 拆分推理与回答；Redis+Redisson 分布式锁任务去重 + Pub/Sub 跨实例停止 + TTL 续期。"
+        ]
+      },
+      en: {
+        name: "Enterprise General-Purpose Agent Platform (Doubao-style)",
+        period: "Feb 2026 – May 2026",
+        tags: ["Java", "Spring AI", "Reactor SSE", "MCP", "Redis", "MySQL"],
+        metrics: ["ReAct / Plan-Execute / FSM", "Unified SSE Protocol", "Redis Distributed Control"],
+        arch: ["BaseAgent", "Parallel Research", "FSM Pipeline", "Unified SSE", "Redis Lock / Stop"],
+        bullets: [
+          "BaseAgent unifies memory, timing, and follow-up suggestions across ReAct, Plan-Execute, and State-Machine agents; two-layer ContextCompactor (placeholders + LLM summaries) prevents long-conversation bloat.",
+          "Deep research engine: Plan-Execute-Critique loop with order-layered dependencies and parallel execution, using Semaphore for concurrency control and CountDownLatch for batch synchronization.",
+          "State-machine + strategy PPT generation engine (INIT → … → SUCCESS) with MySQL state persistence for arbitrary-stage resume, AI image generation, and Python-pptx / PptxGenJS dual renderers.",
+          "Unified SSE event protocol (thinking/text/reference/recommend) with ThinkTagParser splitting reasoning from answers; Redis + Redisson distributed locks, Pub/Sub cross-instance cancellation, and TTL renewal."
+        ]
+      }
     }
   };
 
@@ -142,15 +206,12 @@
   const projectModalContent = projectModal ? projectModal.querySelector(".project-modal-content") : null;
   const projectModalTitleId = "projectModalTitle";
 
-  // The dialog markup lives *inside* <main>, so <main> itself cannot be inerted — instead every
-  // body-level sibling (header, footer, skip-link, to-top, …) and every non-modal child of <main>
-  // is made inert while the dialog is open. `inert` removes both focus and AT access; browsers
-  // without it fall back to aria-hidden.
-  const FOCUSABLE_SEL = "a[href], area[href], button:not([disabled]), input:not([disabled]):not([type='hidden']), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex='-1']), [contenteditable='true']";
+  const FOCUSABLE_SEL = "a[href], area[href], button:not([disabled]), input:not([disabled]):not([type='\''hidden'\'']), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex='\''-1'\'']), [contenteditable='\''true'\'']";
   const NON_RENDERED_TAGS = { SCRIPT: 1, STYLE: 1, LINK: 1, META: 1, TEMPLATE: 1, NOSCRIPT: 1 };
   const supportsInert = typeof HTMLElement !== "undefined" && "inert" in HTMLElement.prototype;
-  let modalBackground = [];   // [{ el, hadInert, ariaHidden }] — restored on close
-  let modalTrigger = null;    // element that opened the dialog; focus goes back to it
+  let modalBackground = [];
+  let modalTrigger = null;
+  let activeProjectKey = null;
 
   function focusableIn(root) {
     if (!root) return [];
@@ -191,27 +252,54 @@
   }
 
   function openProjectModal(key, trigger) {
-    const data = projectData[key];
-    if (!data || !projectModal || !projectModalBody) return;
-    modalTrigger = trigger || document.activeElement;
+    const entry = projectData[key];
+    if (!entry || !projectModal || !projectModalBody) return;
+    const isEn = currentLang === "en";
+    const data = entry[isEn ? "en" : "zh"] || entry.zh;
+    const dict = i18nCache.get(currentLang) || {};
+    const metricsLabel = dict["proj.metricsLabel"] || (isEn ? "Highlights" : "核心指标");
+    const archLabel = dict["proj.archLabel"] || (isEn ? "Architecture" : "核心架构");
+    const githubCta = dict["proj.githubCta"] || (isEn ? "Explore on GitHub →" : "查看 GitHub 主页 →");
+    const wasHidden = projectModal.hidden;
+
+    activeProjectKey = key;
+    modalTrigger = trigger || modalTrigger || document.activeElement;
+    const archHtml = (data.arch || [])
+      .map((step, i) => `<span class="modal-arch-node">${i > 0 ? '<span class="modal-arch-arrow" aria-hidden="true">→</span>' : ""}<span class="modal-arch-step">${step}</span></span>`)
+      .join("");
+    const metricsHtml = (data.metrics || [])
+      .map(m => `<span class="modal-metric-pill">${m}</span>`)
+      .join("");
+
     projectModalBody.innerHTML = `
       <h3 id="${projectModalTitleId}">${data.name}</h3>
       <span class="modal-period">${data.period}</span>
       <ul class="tag-list">${data.tags.map(t => `<li>${t}</li>`).join("")}</ul>
+      <div class="modal-section">
+        <span class="modal-section-label">${metricsLabel}</span>
+        <div class="modal-metrics">${metricsHtml}</div>
+      </div>
+      <div class="modal-section">
+        <span class="modal-section-label">${archLabel}</span>
+        <div class="modal-arch" role="list" aria-label="${archLabel}">${archHtml}</div>
+      </div>
       <ul class="project-bullets">${data.bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+      <div class="modal-footer">
+        <a class="modal-footer-link" href="${entry.githubUrl}" target="_blank" rel="noopener">${githubCta}</a>
+      </div>
     `;
     projectModal.setAttribute("role", "dialog");
     projectModal.setAttribute("aria-modal", "true");
     projectModal.setAttribute("aria-labelledby", projectModalTitleId);
-    projectModal.hidden = false;
-    document.body.classList.add("modal-open");
-    document.body.style.overflow = "hidden";
-    hideModalBackground();
-    // Park focus on the panel itself (title gets announced first); Tab then reaches the close
-    // button and any links inside the body copy.
-    const focusTarget = projectModalContent || projectModal;
-    if (!focusTarget.hasAttribute("tabindex")) focusTarget.setAttribute("tabindex", "-1");
-    focusTarget.focus({ preventScroll: true });
+    if (wasHidden) {
+      projectModal.hidden = false;
+      document.body.classList.add("modal-open");
+      document.body.style.overflow = "hidden";
+      hideModalBackground();
+      const focusTarget = projectModalContent || projectModal;
+      if (!focusTarget.hasAttribute("tabindex")) focusTarget.setAttribute("tabindex", "-1");
+      focusTarget.focus({ preventScroll: true });
+    }
   }
 
   /* ==================== Hero media switch (3D <-> photo) ==================== */
@@ -281,6 +369,7 @@
   function closeProjectModal() {
     if (!projectModal || projectModal.hidden) return;
     projectModal.hidden = true;
+    activeProjectKey = null;
     document.body.classList.remove("modal-open");
     document.body.style.overflow = "";
     restoreModalBackground();
@@ -535,13 +624,50 @@
     for (let i = 0; i < 5; i++) setTimeout(spawnParticle, i * 800);
   }
 
-  /* ==================== Parallax on Hero Mascot ==================== */
-  const mascot = document.getElementById("mascot");
-  if (mascot) {
-    window.addEventListener("mousemove", e => {
-      const x = (e.clientX / window.innerWidth - 0.5) * 12;
-      const y = (e.clientY / window.innerHeight - 0.5) * 8;
-      mascot.style.transform = `translate(${x}px, ${y}px)`;
-    }, { passive: true });
+  /* ==================== Print Resume & One-Click Email Copy ==================== */
+  const resumePrintBtn = document.getElementById("resumePrintBtn");
+  if (resumePrintBtn) {
+    resumePrintBtn.addEventListener("click", () => window.print());
+  }
+
+  const copyEmailBtn = document.getElementById("copyEmailBtn");
+  if (copyEmailBtn) {
+    let copyTimer;
+    const copyText = async (text) => {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return;
+        } catch (_) {
+          // Fallback to execCommand if clipboard permission is blocked
+        }
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    };
+    copyEmailBtn.addEventListener("click", async () => {
+      const email = copyEmailBtn.dataset.email || "717333759@qq.com";
+      try {
+        await copyText(email);
+        const dict = i18nCache.get(currentLang) || {};
+        copyEmailBtn.classList.add("is-copied");
+        copyEmailBtn.textContent = dict["contact.copied"] || (currentLang === "en" ? "Copied ✓" : "已复制 ✓");
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          const latest = i18nCache.get(currentLang) || {};
+          copyEmailBtn.classList.remove("is-copied");
+          copyEmailBtn.textContent = latest["contact.copyEmail"] || (currentLang === "en" ? "Copy" : "复制邮箱");
+        }, 2000);
+      } catch (err) {
+        console.warn("Copy email failed", err);
+      }
+    });
   }
 })();

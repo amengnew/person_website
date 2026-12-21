@@ -3,7 +3,8 @@
    Design tokens adapted from animal-island-ui
    ============================================================ */
 :root {
-  --font: Nunito, "Noto Sans SC", -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font: Nunito, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --primary: #19c8b9;
   --primary-hover: #3dd4c6;
   --primary-active: #11a89b;
@@ -663,6 +664,7 @@ body, .nav, .band, .band-alt, .footer, .section-title, .contact-card,
 
 /* Nav: space for theme toggle */
 .nav .theme-toggle { margin-left: 2px; min-width: 44px; min-height: 44px; }
+.nav .nav-brand + .theme-toggle { margin-left: auto; }
 .nav .lang-toggle { min-width: 44px; min-height: 44px; }
 .nav .nav-toggle { min-width: 44px; min-height: 44px; }
 
@@ -802,3 +804,156 @@ button:focus-visible,
 .project-modal-content:focus { outline: none; }
 .project-modal[hidden] { display: none; }
 body.modal-open { overflow: hidden; }
+
+/* ============================================================
+   Enhanced Project Modal (metrics, architecture flow, GitHub CTA)
+   ============================================================ */
+.modal-section { margin: 0 0 18px; }
+.modal-section-label {
+  display: block; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em;
+  color: var(--text-muted); margin-bottom: 8px;
+}
+.modal-metrics { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal-metric-pill {
+  font-size: 0.82rem; font-weight: 700; color: var(--c-teal-text);
+  background: var(--c-teal-bg); border: 1.5px solid var(--c-teal);
+  padding: 4px 12px; border-radius: var(--r-pill);
+}
+.modal-arch {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px;
+  padding: 12px 14px; border-radius: var(--r-sm);
+  background: var(--bg-secondary); border: 1.5px solid var(--border-light);
+}
+.modal-arch-node { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.modal-arch-step {
+  font-size: 0.82rem; font-weight: 700; color: var(--text);
+  background: var(--bg-content); border: 1.5px solid var(--border);
+  padding: 4px 10px; border-radius: 8px;
+}
+.modal-arch-arrow { font-size: 0.85rem; font-weight: 800; color: var(--primary-active); }
+.modal-footer { margin-top: 20px; padding-top: 16px; border-top: 2px dashed var(--border-light); display: flex; justify-content: flex-end; }
+.modal-footer-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 18px; border-radius: var(--r-pill);
+  font-size: 0.9rem; font-weight: 800; text-decoration: none;
+  color: var(--primary-active); background: var(--primary-bg); border: 2px solid var(--primary);
+  transition: transform var(--dur-fast), background-color var(--dur-fast);
+}
+.modal-footer-link:hover { transform: translateY(-2px); background: var(--primary); color: #fff; }
+[data-theme="dark"] .modal-footer-link:hover { color: #161412; }
+
+/* ============================================================
+   Email Row + One-Click Copy Button
+   ============================================================ */
+.contact-item--email { padding: 0; gap: 0; overflow: hidden; }
+.contact-item--email:hover { transform: translateX(4px); border-color: var(--c-warm-peach); }
+.contact-item-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px 14px 18px; text-decoration: none; color: inherit;
+}
+.contact-item--email .contact-ic { background: var(--primary); box-shadow: 0 2px 0 0 var(--primary-active); }
+.contact-copy-btn {
+  flex: none; margin-right: 14px; padding: 7px 14px; border-radius: var(--r-pill);
+  border: 2px solid var(--border); background: var(--bg-secondary); color: var(--text);
+  font-family: inherit; font-size: 0.82rem; font-weight: 800; cursor: pointer;
+  white-space: nowrap; transition: transform var(--dur-fast), border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+}
+.contact-copy-btn:hover { border-color: var(--primary); color: var(--primary-active); transform: translateY(-1px); }
+.contact-copy-btn.is-copied {
+  background: var(--c-teal-bg); border-color: var(--c-teal); color: var(--c-teal-text);
+}
+
+/* Hero Resume PDF button */
+.hero-btn-resume { cursor: pointer; font-family: inherit; }
+
+/* ============================================================
+   Rich Blog List & Article Enhancements
+   ============================================================ */
+.blog-item--rich { align-items: flex-start; gap: 20px; }
+.blog-item-meta { flex-shrink: 0; width: 78px; display: flex; flex-direction: column; gap: 3px; }
+.blog-item-meta .blog-item-date { width: auto; }
+.blog-item-reading { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; opacity: 0.85; }
+.blog-item-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.blog-item-summary { font-size: 0.9rem; color: var(--text-muted); line-height: 1.55; }
+
+.post-reading-time {
+  font-size: 0.82rem; font-weight: 700; color: var(--c-teal-text);
+  background: var(--c-teal-bg); border: 1.5px solid var(--c-teal);
+  padding: 2px 10px; border-radius: var(--r-pill);
+}
+.post-toc {
+  margin: 22px 0 28px; padding: 16px 20px; border-radius: var(--r-base);
+  background: var(--bg-content); border: 2px solid var(--border-light);
+}
+.post-toc-title {
+  display: block; font-size: 0.82rem; font-weight: 800; color: var(--text-muted);
+  margin-bottom: 8px; letter-spacing: 0.04em;
+}
+.post-toc ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.post-toc a { font-size: 0.94rem; font-weight: 700; color: var(--text); text-decoration: none; }
+.post-toc a:hover { color: var(--primary-active); text-decoration: underline; }
+
+.post-page pre {
+  margin: 18px 0 22px; padding: 16px 18px; border-radius: var(--r-sm);
+  background: var(--bg-secondary); border: 2px solid var(--border-light);
+  overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.65;
+  color: var(--text);
+}
+.post-page code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--bg-secondary); padding: 2px 6px; border-radius: 6px;
+}
+.post-page pre code { background: none; padding: 0; font-size: inherit; }
+.post-page .post-diagram {
+  background: var(--bg-content); border-style: dashed; border-color: var(--border);
+  color: var(--text-body);
+}
+.post-callout {
+  margin: 16px 0 22px; padding: 18px 22px; border-radius: var(--r-base);
+  background: var(--c-yellow-bg); border: 2px solid var(--c-yellow);
+  color: var(--c-yellow-text);
+}
+.post-callout ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.post-callout li { font-size: 0.96rem; line-height: 1.65; }
+
+@media (max-width: 560px) {
+  .blog-item--rich { flex-direction: column; gap: 6px; }
+  .blog-item-meta { width: auto; flex-direction: row; align-items: center; gap: 10px; }
+  .contact-copy-btn { margin-right: 10px; padding: 6px 11px; font-size: 0.78rem; }
+}
+
+/* ============================================================
+   Print Resume Stylesheet (A4 PDF)
+   ============================================================ */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; color: #1f1a15 !important; font-size: 10.5pt; }
+  .nav, .hero-stage, .hero-bg, .hero-cta, .hero-scroll-hint, .to-top,
+  .floating-particles, .meow-bubble, .project-modal, .skip-link,
+  .blog-more, .contact-copy-btn, .footer-emoji, .ribbon-emoji { display: none !important; }
+  .hero, .band, .band-alt { padding: 10px 0 !important; background: #fff !important; }
+  .hero-inner { display: block !important; }
+  .hero-copy { text-align: left !important; }
+  .hero-name { font-size: 24pt !important; color: #1f1a15 !important; }
+  .hero-tagline { font-size: 12pt !important; color: #333 !important; }
+  .hero-stats { gap: 22px !important; margin-top: 8px !important; }
+  .section-title {
+    font-size: 13pt !important; padding: 2px 0 4px !important; margin: 10px 0 8px !important;
+    background: none !important; border: none !important; border-bottom: 1.5px solid #333 !important;
+    border-radius: 0 !important; box-shadow: none !important; color: #1f1a15 !important;
+  }
+  .section-sub { display: none !important; }
+  .about-card, .exp-card, .edu-card, .skill-group, .contact-card, .project-compact {
+    background: #fff !important; border: 1px solid #d5d0c8 !important; box-shadow: none !important;
+    padding: 12px 14px !important; break-inside: avoid; page-break-inside: avoid;
+    transform: none !important; opacity: 1 !important; filter: none !important;
+  }
+  .about-avatar, .project-expand-hint, .edu-ic, .contact-ic { display: none !important; }
+  .about-card { display: block !important; }
+  .project-compact-grid { gap: 8px !important; margin-top: 8px !important; }
+  .skill-groups { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  .edu-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+  .contact-item { border: none !important; box-shadow: none !important; padding: 2px 0 !important; }
+  .exp-bullets li, .about-text, .project-name, .edu-school, .blog-item-title { color: #1f1a15 !important; }
+  .footer { border-top: 1px solid #ccc !important; padding: 8px 0 !important; background: #fff !important; }
+}

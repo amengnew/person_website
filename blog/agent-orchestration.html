@@ -36,6 +36,7 @@
   <meta property="og:image:alt" content="Agent 编排引擎的设计思考 · Zhihao Meng" />
   <meta property="article:author" content="Zhihao Meng" />
   <meta property="article:published_time" content="2026-10-08" />
+  <meta property="article:modified_time" content="2026-12-21" />
   <meta property="article:section" content="AI 工程" />
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
@@ -45,8 +46,7 @@
   <link rel="prev" href="rag-optimization.html" />
   <link rel="stylesheet" href="../styles.css" />
   <style>
-    /* 文章页局部样式：作者行与上下篇导航，全部复用站点颜色变量，跟随深浅色主题 */
-    .post-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+    .post-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
     .post-meta .post-date { margin: 0; }
     .post-author { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
     .post-nav { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 48px; padding-top: 20px; border-top: 2px dashed var(--border-light); }
@@ -65,7 +65,7 @@
     "url": "https://amengnew.github.io/person_website/blog/agent-orchestration.html",
     "mainEntityOfPage": { "@type": "WebPage", "@id": "https://amengnew.github.io/person_website/blog/agent-orchestration.html" },
     "datePublished": "2026-10-08",
-    "dateModified": "2026-10-08",
+    "dateModified": "2026-12-21",
     "inLanguage": "zh-CN",
     "keywords": ["Agent 编排", "LangGraph", "DAG", "多智能体"],
     "author": {
@@ -94,20 +94,68 @@
     <nav class="nav-links" aria-label="站点导航">
       <a class="nav-link" href="../index.html">返回首页</a>
     </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">🌙</button>
   </header>
   <article class="post-page container" id="main-content">
     <div class="post-meta">
       <time class="post-date" datetime="2026-10-08">2026 年 10 月 8 日</time>
       <span class="post-author">作者：Zhihao Meng</span>
+      <span class="post-reading-time">预计阅读 4 分钟</span>
     </div>
     <h1>Agent 编排引擎的设计思考</h1>
-    <p>从 DAG 工作流到状态机可视化编排，聊聊多租户 Agent 平台的核心引擎架构。</p>
-    <h2>为什么需要编排引擎</h2>
-    <p>当 Agent 数量超过三个，Prompt 链就会变成意大利面。编排引擎的核心职责是把「谁调用谁、什么条件调用、失败后怎么办」这三个问题从代码中抽离出来，变成可视化、可调试的图结构。</p>
-    <h2>架构选型</h2>
-    <p>我们基于 LangGraph 构建 DAG 工作流，支持分支、循环、并行和人工审批四种节点类型。选择 LangGraph 而不是自研，是因为它的状态管理模型天然适合多轮对话场景，且社区活跃、文档完善。</p>
-    <h2>实际效果</h2>
-    <p>上线后 Function Calling 成功率达到 98%，ReAct + Plan-and-Execute 混合推理的完成率从 55% 提升到 86%，分层记忆按需召回让单会话 Token 消耗下降 35%。</p>
+    <p>从 DAG 工作流到状态机可视化编排，聊聊多租户 Agent 平台的核心引擎架构，以及我们如何把复杂任务完成率从 55% 提升到 86%。</p>
+
+    <nav class="post-toc" aria-label="文章目录">
+      <span class="post-toc-title">目录</span>
+      <ol>
+        <li><a href="#why">为什么需要编排引擎</a></li>
+        <li><a href="#architecture">核心架构与四种节点</a></li>
+        <li><a href="#hybrid">ReAct + Plan-and-Execute 混合推理</a></li>
+        <li><a href="#pitfalls">工程踩坑与取舍</a></li>
+        <li><a href="#results">线上效果</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="why">为什么需要编排引擎</h2>
+    <p>当系统里的 Agent 数量超过三个，硬编码的 Prompt 链很快就会演变成难以维护的意大利面：分支逻辑散落在业务代码里，一次失败重试可能引发重复扣费或脏状态，产品同学也无法直观理解一条任务的执行路径。编排引擎的核心职责是把「<strong>谁调用谁、什么条件调用、失败后怎么办</strong>」从代码中抽离出来，变成可视化、可回放、可调试的有向图。</p>
+
+    <h2 id="architecture">核心架构与四种节点</h2>
+    <p>我们基于 LangGraph 构建了 DAG 工作流与状态机执行器，支持<strong>分支、循环、并行、人工审批</strong>四种核心节点类型。选择 LangGraph 而不是从零自研调度器，是因为它的共享 State + Checkpointer 模型天然契合多轮会话与断点恢复：</p>
+    <pre class="post-diagram">用户输入
+  │
+  ▼
+[Planner 拆解节点] ──► (并行扇出) ──► [MCP 工具调用 A]
+                           └───► [RAG 检索节点 B]
+                                         │
+                                         ▼
+                                 [条件路由 / 循环校验]
+                                  ├─ 通过 ──► [人工审批中断点] ──► 输出
+                                  └─ 未达标 ─► 回到 Executor（带最大轮次守卫）</pre>
+    <p>在状态定义上，每个节点只接收并增量更新自己关心的字段，配合 Reducer 管理消息追加与清理，避免长流程里上下文无限膨胀。</p>
+
+    <h2 id="hybrid">ReAct + Plan-and-Execute 混合推理</h2>
+    <p>纯 ReAct 面对长链路任务容易「走一步看一步、中途跑偏」；而纯 Plan-and-Execute 在外部工具返回异常时又缺少临场修正能力。我们的折中方案是外层先用 Planner 生成结构化子任务，内层每个子任务允许有限步数的 ReAct 局部纠错，同时用硬编码计数器限制循环上限：</p>
+    <pre><code>def route_after_step(state: AgentState) -> str:
+    if state["step_retries"] >= MAX_RETRIES:
+        return "fallback_summary"   # 降级汇总，防止死循环烧 Token
+    if state["needs_approval"]:
+        return "human_interrupt"    # 挂起等待人工确认并持久化检查点
+    if state["plan_done"]:
+        return "final_answer"
+    return "react_executor"</code></pre>
+    <p>此外，工具层统一封装为 Function Calling + MCP 协议，所有入参经过 schema 校验并附带幂等键，使工具调用成功率稳定在 98%。</p>
+
+    <h2 id="pitfalls">工程踩坑与取舍</h2>
+    <div class="post-callout">
+      <ul>
+        <li><strong>上下文污染比模型能力不足更常见</strong>：多轮辩论或工具试错的中间草稿如果不做裁剪，会直接稀释关键约束。我们引入分层记忆按需召回 + 阶段摘要，单会话 Token 消耗下降 35%。</li>
+        <li><strong>循环必须有硬出口</strong>：永远不要把「是否结束」完全交给 LLM 判断。除语义条件外，必须配备轮次上限、超时与 Token 预算兜底。</li>
+        <li><strong>人工审批依赖可序列化状态</strong>：长等待不能占着进程内存，所有 Checkpointer 状态需保持纯 JSON 可序列化，并在恢复时重新校验租户权限。</li>
+      </ul>
+    </div>
+
+    <h2 id="results">线上效果</h2>
+    <p>引擎上线并接入可视化编排后，Function Calling + MCP 工具调用成功率达到 <strong>98%</strong>，复杂任务在 ReAct + Plan-and-Execute 混合推理下的完成率从 <strong>55% 提升到 86%</strong>，分层记忆按需召回让单会话 Token 消耗下降 <strong>35%</strong>。</p>
 
     <nav class="post-nav" aria-label="文章导航">
       <a class="post-nav-item post-nav-prev" href="rag-optimization.html" rel="prev">
@@ -116,5 +164,21 @@
       </a>
     </nav>
   </article>
+  <script>
+    (() => {
+      const btn = document.getElementById("themeToggle");
+      const KEY = "site-theme";
+      const sync = (t) => {
+        document.documentElement.setAttribute("data-theme", t);
+        if (btn) btn.textContent = t === "dark" ? "☀️" : "🌙";
+      };
+      sync(document.documentElement.getAttribute("data-theme") || "light");
+      if (btn) btn.addEventListener("click", () => {
+        const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (_) {}
+        sync(next);
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -36,6 +36,7 @@
   <meta property="og:image:alt" content="LLM 全链路 Trace 实践 · Zhihao Meng" />
   <meta property="article:author" content="Zhihao Meng" />
   <meta property="article:published_time" content="2026-08-16" />
+  <meta property="article:modified_time" content="2026-12-21" />
   <meta property="article:section" content="AI 工程" />
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
@@ -45,8 +46,7 @@
   <link rel="next" href="rag-optimization.html" />
   <link rel="stylesheet" href="../styles.css" />
   <style>
-    /* 文章页局部样式：作者行与上下篇导航，全部复用站点颜色变量，跟随深浅色主题 */
-    .post-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+    .post-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
     .post-meta .post-date { margin: 0; }
     .post-author { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
     .post-nav { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 48px; padding-top: 20px; border-top: 2px dashed var(--border-light); }
@@ -65,7 +65,7 @@
     "url": "https://amengnew.github.io/person_website/blog/llm-tracing.html",
     "mainEntityOfPage": { "@type": "WebPage", "@id": "https://amengnew.github.io/person_website/blog/llm-tracing.html" },
     "datePublished": "2026-08-16",
-    "dateModified": "2026-08-16",
+    "dateModified": "2026-12-21",
     "inLanguage": "zh-CN",
     "keywords": ["OpenTelemetry", "LLM 可观测", "全链路追踪", "Grafana", "SLO"],
     "author": {
@@ -94,20 +94,60 @@
     <nav class="nav-links" aria-label="站点导航">
       <a class="nav-link" href="../index.html">返回首页</a>
     </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">🌙</button>
   </header>
   <article class="post-page container" id="main-content">
     <div class="post-meta">
       <time class="post-date" datetime="2026-08-16">2026 年 8 月 16 日</time>
       <span class="post-author">作者：Zhihao Meng</span>
+      <span class="post-reading-time">预计阅读 4 分钟</span>
     </div>
     <h1>LLM 全链路 Trace 实践</h1>
-    <p>用 OpenTelemetry 构建大模型应用的观测体系，从指标、日志到分布式追踪。</p>
-    <h2>为什么传统 APM 不够用</h2>
-    <p>大模型应用的调用链有一个特殊问题：每次请求的 Prompt 和输出都不一样，只看延迟和错误率无法定位「为什么这条回答质量差」。</p>
-    <h2>Trace 设计</h2>
-    <p>基于 OpenTelemetry 自定义 Span，把 Prompt 版本、Token 数、模型名、检索命中的文档列表都挂到 trace 上，再通过 Grafana 做可视化看板。</p>
-    <h2>效果</h2>
-    <p>上线后 MTTR 下降 60%，内容安全双通道（敏感词+模型审核）实现注入拦截 99% 以上、误拦低于 2%，可用性 SLO 达到 99.9%。</p>
+    <p>基于 OpenTelemetry 构建多租户 Agent 平台的可观测体系：从「请求通不通」进一步回答「为什么这条回答质量差、哪一步最烧钱」。</p>
+
+    <nav class="post-toc" aria-label="文章目录">
+      <span class="post-toc-title">目录</span>
+      <ol>
+        <li><a href="#why">为什么传统 APM 不够用</a></li>
+        <li><a href="#design">OpenTelemetry Span 层级设计</a></li>
+        <li><a href="#safety">内容安全双通道与告警</a></li>
+        <li><a href="#pitfalls">工程踩坑与取舍</a></li>
+        <li><a href="#results">线上效果</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="why">为什么传统 APM 不够用</h2>
+    <p>传统微服务监控关注 HTTP 状态码、QPS 和 P99 延迟。但 LLM 请求天然是非确定性的：HTTP 200 并不代表业务成功，它可能发生了幻觉、检索漏召回、工具参数错位，或者某次 Prompt 改版让输出 Token 暴涨两倍。只靠延迟和错误率，排障时根本无从下手。</p>
+
+    <h2 id="design">OpenTelemetry Span 层级设计</h2>
+    <p>我们复用 OpenTelemetry 的 TraceId 贯穿网关、编排器、RAG 服务与推理容器，并围绕模型语义自定义 Span 属性，让一次会话的完整因果链可以在看板里一键展开：</p>
+    <pre class="post-diagram">agent.request (tenant_id, trace_id, slo_tier)
+  ├── safety.input_check   (rule_hit, risk_score)
+  ├── rag.retrieve         (rag.hit_docs, rerank_ms)
+  ├── llm.generate         (llm.model, prompt.version, usage.cached_tokens, ttft_ms)
+  └── safety.output_check  (policy_action)</pre>
+    <p>关键埋点尽量结构化且低基数（避免把整段文本塞进 Prometheus Label），详细 Prompt 与命中切片仅按采样率异步落盘：</p>
+    <pre><code>with tracer.start_as_current_span("llm.generate") as span:
+    span.set_attribute("llm.model", model_name)
+    span.set_attribute("prompt.version", prompt_ver)
+    span.set_attribute("usage.input_tokens", usage.prompt_tokens)
+    span.set_attribute("usage.cached_tokens", usage.cached_tokens)
+    span.set_attribute("rag.hit_docs", len(retrieved_docs))</code></pre>
+
+    <h2 id="safety">内容安全双通道与告警</h2>
+    <p>在可观测链路中我们同时嵌入了「敏感词规则 + 轻量模型审核」双通道：规则层毫秒级拦截已知风险，模型审核识别变形 Prompt 注入。所有拦截与放行结果都会打上统一标签，配合 SLO 错误预算做分级告警，而不是一出错就刷屏报警。</p>
+
+    <h2 id="pitfalls">工程踩坑与取舍</h2>
+    <div class="post-callout">
+      <ul>
+        <li><strong>指标与明细必须分离</strong>：高基数字段（user_id、原始 Prompt）绝对不能进指标标签，否则监控存储会迅速爆炸；它们应留在 Trace/日志存储里按 TraceId 关联。</li>
+        <li><strong>流式输出要单独记 TTFT</strong>：总耗时对 SSE 对话体验缺乏代表性，首字延迟（TTFT）和 Token 生成速率才是用户真实体感。</li>
+        <li><strong>隐私脱敏前置</strong>：Trace 上报采集端前统一做手机号、密钥、邮箱正则脱敏，保证排障效率与合规两不误。</li>
+      </ul>
+    </div>
+
+    <h2 id="results">线上效果</h2>
+    <p>上线自研看板与分级告警后，线上故障定位平均恢复时间（<strong>MTTR</strong>）下降 <strong>60%</strong>；内容安全双通道实现注入拦截率 <strong>99% 以上</strong>、误拦率低于 <strong>2%</strong>；平台整体可用性 SLO 稳定达到 <strong>99.9%</strong>。</p>
 
     <nav class="post-nav" aria-label="文章导航">
       <a class="post-nav-item post-nav-next" href="rag-optimization.html" rel="next">
@@ -116,5 +156,21 @@
       </a>
     </nav>
   </article>
+  <script>
+    (() => {
+      const btn = document.getElementById("themeToggle");
+      const KEY = "site-theme";
+      const sync = (t) => {
+        document.documentElement.setAttribute("data-theme", t);
+        if (btn) btn.textContent = t === "dark" ? "☀️" : "🌙";
+      };
+      sync(document.documentElement.getAttribute("data-theme") || "light");
+      if (btn) btn.addEventListener("click", () => {
+        const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (_) {}
+        sync(next);
+      });
+    })();
+  </script>
 </body>
 </html>
